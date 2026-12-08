@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono, icono_categoria with context %}
+{% block titulo %}Autoayuda · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<section class="card">
+  <div class="encabezado-seccion">
+    <div>
+      <h1 id="tituloPanel">Centro de Autoayuda</h1>
+      <p class="texto-secundario" style="margin:0">Elige lo que te pasa y sigue los pasos. Si no se arregla, levantas tu reporte con un clic.</p>
+    </div>
+    <div class="acciones" style="margin:0">
+      <form method="get" class="buscador" role="search">
+        {% if id_categoria %}<input type="hidden" name="categoria" value="{{ id_categoria }}">{% endif %}
+        <input type="search" name="q" id="txtBuscarGuia" value="{{ busqueda }}" placeholder="¿Qué te pasa? Ej. impresora" aria-label="Buscar guía">
+        <button class="btn btn--secundario btn--chico" id="btnBuscarGuia">Buscar</button>
+      </form>
+      {% if session.rol in ('jefe_ti', 'lider_tecnico', 'tecnico') %}
+        <a class="btn btn--primario btn--chico" href="{{ url_for('autoayuda.nueva_guia') }}" id="btnNuevaGuia">Nueva guía</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="filtros" id="filtrosGuias">
+    <a class="filtro{% if not id_categoria %} filtro--activo{% endif %}" href="{{ url_for('autoayuda.autoayuda', q=busqueda or None) }}">Todas</a>
+    {% for c in categorias %}
+      <a class="filtro{% if id_categoria == c.id_categoria %} filtro--activo{% endif %}" id="filtroGuia{{ c.id_categoria }}" href="{{ url_for('autoayuda.autoayuda', categoria=c.id_categoria, q=busqueda or None) }}">{{ c.nombre_categoria }}</a>
+    {% endfor %}
+  </div>
+  {% if articulos %}
+  <div class="guias" id="listaGuias">
+    {% for a in articulos %}
+    <a class="guia-tarjeta" href="{{ url_for('autoayuda.guia', id_articulo=a.id_articulo) }}" id="guia{{ a.id_articulo }}" data-id="{{ a.id_articulo }}">
+      <span class="guia-tarjeta__icono">{{ icono_categoria(a.nombre_categoria, 30) }}</span>
+      <strong>{{ a.titulo }}</strong>
+      <span class="texto-secundario">{{ a.nombre_categoria }} · {{ a.num_pasos }} paso{{ 's' if a.num_pasos != 1 }}</span>
+      {% if a.primer_paso %}<span class="guia-tarjeta__primero">1. {{ a.primer_paso }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="alerta alerta--info" id="sinGuias">No encontramos una guía para eso.
+      {% if session.rol in ('solicitante', 'jefe_area') %}<a href="{{ url_for('tickets.nuevo') }}">Reporta la falla</a> y un técnico te ayudará.{% endif %}</div>
+  {% endif %}
+</section>
+{% endblock %}

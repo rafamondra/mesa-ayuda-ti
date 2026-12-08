@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión · Mesa de Ayuda TI{% endblock %}
+{% block cuerpo %}
+<main class="login">
+  <div class="login__caja">
+    <div class="marca login__marca">
+      <span class="marca__icono" aria-hidden="true">{% include "_icono_ticket.svg" %}</span>
+      <span>
+        <div class="marca__nombre">Mesa de Ayuda TI</div>
+        <div class="marca__sub">Soporte Técnico Institucional · Red Local</div>
+      </span>
+    </div>
+
+    <section class="card">
+      <h1 style="font-size:22px">Iniciar sesión</h1>
+      <p class="texto-secundario" style="margin-top:0">Entra con tu correo institucional.</p>
+
+      {% with mensajes = get_flashed_messages(with_categories=true) %}
+        {% for categoria, texto in mensajes %}
+          <div class="alerta alerta--{{ categoria }}" id="mensaje" role="alert">{{ texto }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post" action="{{ url_for('auth.login') }}" id="formLogin" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="campo">
+          <label for="txtCorreo">Correo</label>
+          <input class="entradaTexto" type="email" id="txtCorreo" name="correo"
+                 value="{{ correo }}" autocomplete="username" placeholder="nombre@escuela.test" autofocus>
+        </div>
+        <div class="campo">
+          <label for="txtContrasena">Contraseña</label>
+          <input class="entradaTexto" type="password" id="txtContrasena" name="contrasena"
+                 autocomplete="current-password">
+        </div>
+        <button class="btn btn--primario btn--bloque" type="submit" id="btnIngresar">Ingresar</button>
+      </form>
+
+      {% if mostrar_demo %}
+      <div class="login__demo">
+        <div class="texto-secundario" style="font-size:12px;margin-bottom:8px">
+          Acceso rápido de demostración (clave <code>demo1234</code>):
+        </div>
+        <div class="login__demo-grid">
+          <button type="button" class="btn btn--secundario btn--chico" onclick="entrarDemo('usuario@escuela.test')">Solicitante</button>
+          <button type="button" class="btn btn--secundario btn--chico" onclick="entrarDemo('jefa.escolar@escuela.test')">Jefa de área</button>
+          <button type="button" class="btn btn--secundario btn--chico" onclick="entrarDemo('jefe.ti@escuela.test')">Jefe de TI</button>
+          <button type="button" class="btn btn--secundario btn--chico" onclick="entrarDemo('tecnico@escuela.test')">Técnico</button>
+          <button type="button" class="btn btn--secundario btn--chico" onclick="entrarDemo('directora@escuela.test')">Directivo</button>
+        </div>
+      </div>
+      <script>
+        function entrarDemo(correo) {
+          document.getElementById('txtCorreo').value = correo;
+          document.getElementById('txtContrasena').value = 'demo1234';
+          document.getElementById('formLogin').submit();
+        }
+      </script>
+      {% endif %}
+
+      <div class="login__ayuda">
+        ¿Tu computadora no tiene internet? Puedes reportar desde tu celular o pedirle a tu jefe de área que levante el reporte por ti.
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

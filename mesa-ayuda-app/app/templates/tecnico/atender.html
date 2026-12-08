@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import badge_estado, badge_prioridad, badge_canal with context %}
+{% block titulo %}Atendiendo #{{ folio(ticket.id_ticket) }} · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<div class="detalle">
+  <section class="card">
+    <p class="texto-secundario" style="margin:0">Atendiendo ticket</p>
+    <h1 id="folioTicket">#{{ folio(ticket.id_ticket) }}</h1>
+    <div class="insignias" id="insignias">{{ badge_estado(ticket.estado) }} {{ badge_prioridad(ticket.prioridad) }} {{ badge_canal(ticket) }}</div>
+    <h2 id="tituloTicket">{{ ticket.titulo }}{% if ticket.numero_inventario %} · Equipo {{ ticket.numero_inventario }}{% endif %}</h2>
+    <p>{{ ticket.descripcion }}</p>
+    <p class="texto-secundario">Reportado por {{ ticket.nombre_usuario_que_reporta }}
+      {% if ticket.id_usuario_que_reporta != ticket.id_usuario_afectado %}a nombre de {{ ticket.nombre_usuario_afectado }}{% endif %}
+      · {{ ticket.nombre_area }}, {{ ticket.edificio }}{% if ticket.fecha_asignacion %} · Asignado el {{ ticket.fecha_asignacion.strftime('%d/%m/%Y %H:%M') }}{% endif %}.</p>
+    {% if evidencias %}
+      <div class="evidencias">{% for e in evidencias %}<a href="{{ url_for('tickets.evidencia', id_evidencia=e.id_evidencia) }}" target="_blank"><img class="evidencia" src="{{ url_for('tickets.evidencia', id_evidencia=e.id_evidencia) }}" alt="Evidencia"></a>{% endfor %}</div>
+    {% endif %}
+
+    {% if ticket.estado == 'resuelto' %}
+      <div class="alerta alerta--exito" id="solucion"><strong>Solución documentada:</strong> {{ ticket.solucion }}</div>
+    {% elif opciones %}
+      <form method="post" id="formEstado">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset class="campo">
+          <legend>Actualizar estado en vivo (se avisa al usuario)</legend>
+          <div class="opciones opciones--3">
+            {% for e in opciones %}
+            <label class="opcion">
+              <input type="radio" name="estado" value="{{ e }}" id="estado-{{ e }}" {% if form.get('estado') == e %}checked{% endif %}>
+              <span class="opcion__caja"><strong>{{ ETIQUETA_ESTADO[e] }}</strong></span>
+            </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div class="campo">
+          <label for="txtComentario">Comentario para el historial (opcional)</label>
+          <input type="text" name="comentario" id="txtComentario" maxlength="400" value="{{ form.get('comentario', '') }}" placeholder="Ej. Se llevó la laptop al taller para cambio de disco">
+        </div>
+        <div class="campo campo--solucion">
+          <label for="txtSolucion">Diagnóstico y solución técnica (obligatorio para cerrar)</label>
+          <textarea name="solucion" id="txtSolucion" rows="5" placeholder="Escribe un paso por renglón. Ej.&#10;Se reinició el módulo PoE del switch.&#10;Se verificó la VLAN 20.">{{ form.get('solucion', '') }}</textarea>
+          <label class="interruptor" style="margin-top:8px">
+            <input type="checkbox" name="guardar_repositorio" value="1" id="chkRepositorio" {% if not form or form.get('guardar_repositorio') %}checked{% endif %}>
+            <span>Guardar la solución en el Repositorio Interno TI</span>
+          </label>
+        </div>
+        <div class="acciones">
+          <button class="btn btn--primario" type="submit" id="btnActualizar">Guardar cambio</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="alerta alerta--info">Este ticket todavía no ha sido aprobado y asignado.</p>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Historial</h2>
+    <ul class="historial" id="historial">
+      {% for h in historial %}
+        <li><strong>{{ ETIQUETA_ESTADO[h.estado_nuevo] }}</strong> · {{ h.fecha_cambio.strftime('%d/%m/%Y %H:%M') }} · {{ h.nombre_completo }}{% if h.comentario %}<br><span class="texto-secundario">{{ h.comentario }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if similares %}
+    <h3 style="margin-top:24px">Soluciones anteriores de {{ ticket.nombre_categoria }}</h3>
+    <ul class="historial" id="similares">
+      {% for a in similares %}<li><a href="{{ url_for('tecnico.repositorio', categoria=ticket.id_categoria) }}#art{{ a.id_articulo }}">{{ a.titulo }}</a> <span class="texto-secundario">· {{ a.autor }}</span></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

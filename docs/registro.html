@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="css/estilos.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js"></script><script src="js/auth.js"></script><title>Registro · Mesa de Ayuda TI</title></head><body>
+<div class="centro"><div class="marca"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg></div> Mesa de Ayuda TI</div>
+<form class="tarjeta" id="frmRegistro" novalidate>
+  <h1>Crear cuenta</h1><p class="muted">Regístrate para reportar fallas y seguir tus tickets.</p>
+  <label for="txtNombre">Nombre completo</label><input id="txtNombre" autocomplete="name">
+  <label for="txtCorreo">Correo institucional</label><input id="txtCorreo" type="email" autocomplete="email">
+  <label for="selArea">Área</label>
+  <select id="selArea"><option value="">Elige tu área</option><option>Control Escolar</option><option>Biblioteca Central</option><option>Recursos Humanos</option><option>Finanzas</option><option>Dirección</option><option>Coordinación Académica</option><option>Tecnologías de la Información</option></select>
+  <label for="txtContrasena">Contraseña (mínimo 8 caracteres)</label><input id="txtContrasena" type="password" autocomplete="new-password">
+  <label for="txtConfirmar">Confirmar contraseña</label><input id="txtConfirmar" type="password" autocomplete="new-password">
+  <button class="btn" id="btnRegistrar" type="submit">Crear cuenta</button>
+  <div id="mensaje" class="msg" role="alert"></div>
+  <p class="pie">¿Ya tienes cuenta? <a href="login.html">Inicia sesión</a></p>
+</form></div>
+<script>document.getElementById("frmRegistro").addEventListener("submit", registrar);</script></body></html>

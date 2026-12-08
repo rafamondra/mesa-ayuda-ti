@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono_categoria with context %}
+{% block titulo %}Nueva guía de autoayuda · Mesa de Ayuda TI{% endblock %}
+{% macro error(campo) -%}
+  {% if errores.get(campo) %}<p class="campo__error" id="error-{{ campo }}">{{ errores[campo] }}</p>{% endif %}
+{%- endmacro %}
+{% block contenido %}
+<section class="card formulario-ticket">
+  <h1 id="tituloPanel">Nueva guía de autoayuda</h1>
+  <p class="texto-secundario">La verán todos los usuarios. Escribe como le hablarías a alguien que no sabe de computadoras: pasos cortos, uno por renglón, máximo 8.</p>
+  <form method="post" enctype="multipart/form-data" id="formGuia" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="campo">
+      <label for="txtTituloGuia">¿Qué problema resuelve?</label>
+      <input type="text" name="titulo" id="txtTituloGuia" maxlength="150" value="{{ datos.get('titulo', '') }}" placeholder="Ej. La impresora no imprime">
+      {{ error('titulo') }}
+    </div>
+    <fieldset class="campo">
+      <legend>Categoría</legend>
+      <div class="opciones opciones--4">
+        {% for c in categorias %}
+        <label class="opcion">
+          <input type="radio" name="id_categoria" value="{{ c.id_categoria }}" id="catGuia{{ c.id_categoria }}" {% if datos.get('id_categoria')|string == c.id_categoria|string %}checked{% endif %}>
+          <span class="opcion__caja">{{ icono_categoria(c.nombre_categoria) }}<strong>{{ c.nombre_categoria }}</strong></span>
+        </label>
+        {% endfor %}
+      </div>
+      {{ error('id_categoria') }}
+    </fieldset>
+    <div class="campo">
+      <label for="txtPasos">Pasos (uno por renglón)</label>
+      <textarea name="pasos" id="txtPasos" rows="6" placeholder="Revisa que la impresora esté encendida.&#10;Apágala, espera 10 segundos y vuelve a encenderla.&#10;Manda a imprimir de nuevo.">{{ datos.get('pasos', '') }}</textarea>
+      {{ error('pasos') }}
+    </div>
+    <div class="campo">
+      <label for="fileImagen">Imagen de apoyo para el paso 1 (opcional)</label>
+      <input type="file" name="imagen" id="fileImagen" accept="image/*">
+      {{ error('imagen') }}
+    </div>
+    <div class="acciones">
+      <a class="btn btn--secundario" href="{{ url_for('autoayuda.autoayuda') }}">Cancelar</a>
+      <button class="btn btn--primario" type="submit" id="btnPublicarGuia">Publicar guía</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

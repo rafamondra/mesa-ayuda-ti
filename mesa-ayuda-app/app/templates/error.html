@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Mesa de Ayuda TI{% endblock %}
+{% block cuerpo %}
+{% if session.id_usuario %}{{ super() }}{% else %}
+<main class="contenedor"><section class="card" id="paginaError"><h1>{{ titulo }}</h1><p class="texto-secundario">{{ mensaje }}</p><a class="btn btn--primario" href="{{ url_for('principal.index') }}">Ir al inicio</a></section></main>
+{% endif %}
+{% endblock %}
+{% block contenido %}
+<section class="card" id="paginaError">
+  <h1>{{ titulo }}</h1>
+  <p class="texto-secundario">{{ mensaje }}</p>
+  <a class="btn btn--primario" href="{{ url_for('principal.index') }}">Ir al inicio</a>
+</section>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import badge_estado, badge_prioridad, badge_canal, icono_categoria with context %}
+{% block titulo %}Asignar #{{ folio(ticket.id_ticket) }} · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<div class="detalle">
+  <section class="card">
+    <p class="texto-secundario" style="margin:0">Asignación inteligente</p>
+    <h1 id="folioTicket">#{{ folio(ticket.id_ticket) }}</h1>
+    <div class="insignias">{{ badge_estado(ticket.estado) }} {{ badge_prioridad(ticket.prioridad) }} {{ badge_canal(ticket) }}</div>
+    <h2 id="tituloTicket">{{ ticket.titulo }}</h2>
+    <p>{{ ticket.descripcion }}</p>
+    <dl class="datos">
+      <div><dt>Tipo de falla</dt><dd>{{ ticket.nombre_categoria }}</dd></div>
+      <div><dt>Origen</dt><dd>{{ ETIQUETA_CANAL[ticket.canal_recepcion] }} · {{ ticket.nombre_area }} · {{ ticket.edificio }}</dd></div>
+      <div><dt>Persona afectada</dt><dd>{{ ticket.nombre_usuario_afectado }}</dd></div>
+      <div><dt>Nivel de soporte requerido</dt><dd>{{ ticket.nivel_soporte_requerido }}</dd></div>
+      {% if ticket.numero_inventario %}<div><dt>Equipo</dt><dd>{{ ticket.numero_inventario }}</dd></div>{% endif %}
+      <div><dt>Técnico actual</dt><dd>{{ ticket.nombre_tecnico_asignado or 'Sin asignar' }}</dd></div>
+    </dl>
+    {% if evidencias %}
+      <div class="evidencias">
+      {% for e in evidencias %}<img class="evidencia" src="{{ url_for('tickets.evidencia', id_evidencia=e.id_evidencia) }}" alt="Evidencia">{% endfor %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Técnicos sugeridos</h2>
+    <p class="texto-secundario">Ordenados por especialidad, disponibilidad, nivel y carga de trabajo. La decisión final es tuya.</p>
+    <form method="post" id="formAsignar">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="sugerencias" id="sugerencias">
+        {% for s in sugerencias %}
+        <label class="sugerencia{% if s.recomendado %} sugerencia--recomendada{% endif %}" data-id="{{ s.id_usuario }}">
+          <input type="radio" name="id_tecnico" value="{{ s.id_usuario }}" id="tec{{ s.id_usuario }}"
+                 {% if (ticket.id_tecnico_asignado or (s.recomendado and s.id_usuario)) == s.id_usuario %}checked{% endif %}>
+          <span class="sugerencia__caja">
+            <span class="sugerencia__fila">
+              <strong>{{ s.nombre_completo }}</strong>
+              <span class="badge {{ 'badge--resuelto' if s.puntaje >= 70 else 'badge--prioridad-media' if s.puntaje >= 40 else 'badge--prioridad-baja' }}">{% if s.recomendado %}Recomendado · {% endif %}{{ s.puntaje }}%</span>
+            </span>
+            <small>{{ s.especialidad }} · Nivel {{ s.nivel_tecnico }}{% if s.es_servicio_social %} · Servicio social{% endif %}</small>
+            <small class="texto-secundario">{{ s.motivos | join(' · ') }}</small>
+          </span>
+        </label>
+        {% else %}
+        <p class="texto-secundario">No hay técnicos activos registrados.</p>
+        {% endfor %}
+      </div>
+      <div class="campo" style="margin-top:16px">
+        <label for="selPrioridad">Prioridad (puedes ajustarla)</label>
+        <select name="prioridad" id="selPrioridad">
+          {% for p in prioridades %}<option value="{{ p }}" {% if p == ticket.prioridad %}selected{% endif %}>{{ ETIQUETA_PRIORIDAD[p] }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="txtComentario">Nota para el técnico (opcional)</label>
+        <textarea name="comentario" id="txtComentario" rows="2" maxlength="300" placeholder="Ej. Llevar cable de red de repuesto"></textarea>
+      </div>
+      <div class="acciones">
+        <a class="btn btn--secundario" href="{{ url_for('ti.consola') }}">Cancelar</a>
+        <button class="btn btn--primario" type="submit" id="btnAsignar">{{ 'Reasignar' if ticket.id_tecnico_asignado else 'Aprobar y asignar' }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

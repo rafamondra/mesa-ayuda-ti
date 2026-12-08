@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import tarjeta_ticket with context %}
+{% block titulo %}Mis tickets · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<section class="card">
+  <div class="encabezado-seccion">
+    <h1>Mis tickets</h1>
+    <a class="btn btn--primario" href="{{ url_for('tickets.nuevo') }}">Reportar falla</a>
+  </div>
+  {% if tickets %}
+    <div class="lista-tickets" id="listaTickets">
+      {% for t in tickets %}{{ tarjeta_ticket(t) }}{% endfor %}
+    </div>
+  {% else %}
+    <p class="texto-secundario" id="sinTickets">Todavía no has hecho ningún reporte.</p>
+  {% endif %}
+</section>
+{% endblock %}

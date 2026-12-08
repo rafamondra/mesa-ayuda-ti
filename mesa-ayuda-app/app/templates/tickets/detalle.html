@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import badge_estado, badge_prioridad, badge_canal, icono_categoria with context %}
+{% block titulo %}#{{ folio(ticket.id_ticket) }} · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<div class="detalle">
+  <section class="card">
+    <p class="texto-secundario" style="margin:0">Seguimiento en vivo</p>
+    <h1 id="folioTicket">#{{ folio(ticket.id_ticket) }}</h1>
+    <div class="insignias" id="insignias">{{ badge_estado(ticket.estado) }} {{ badge_prioridad(ticket.prioridad) }} {{ badge_canal(ticket) }}</div>
+    <h2 id="tituloTicket">{{ ticket.titulo }}</h2>
+    <p id="descripcionTicket">{{ ticket.descripcion }}</p>
+
+    <dl class="datos">
+      <div><dt>Tipo de falla</dt><dd>{{ ticket.nombre_categoria }}</dd></div>
+      <div><dt>Área y ubicación</dt><dd>{{ ticket.nombre_area }} · {{ ticket.edificio }}</dd></div>
+      <div><dt>Persona afectada</dt><dd id="afectado">{{ ticket.nombre_usuario_afectado }}</dd></div>
+      <div><dt>Reportó</dt><dd id="reporto">{{ ticket.nombre_usuario_que_reporta }}</dd></div>
+      {% if ticket.numero_inventario %}<div><dt>Equipo</dt><dd>{{ ticket.numero_inventario }}</dd></div>{% endif %}
+      <div><dt>Técnico</dt><dd id="tecnico">{{ ticket.nombre_tecnico_asignado or 'Pendiente de asignar' }}</dd></div>
+      <div><dt>Fecha de reporte</dt><dd>{{ ticket.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</dd></div>
+    </dl>
+
+    {% if evidencias %}
+      <h3>Evidencia adjunta</h3>
+      <div class="evidencias">
+        {% for e in evidencias %}
+          <a href="{{ url_for('tickets.evidencia', id_evidencia=e.id_evidencia) }}" target="_blank">
+            <img src="{{ url_for('tickets.evidencia', id_evidencia=e.id_evidencia) }}" alt="Evidencia del ticket" class="evidencia" id="imgEvidencia{{ loop.index }}">
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if ticket.estado == 'resuelto' and ticket.solucion %}
+      <div class="alerta alerta--exito" id="solucion"><strong>Solución:</strong> {{ ticket.solucion }}</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>¿En qué paso va?</h2>
+    <ol class="linea-tiempo" id="lineaTiempo">
+      {% for p in pasos %}
+      <li class="paso paso--{{ p.situacion }}" data-estado="{{ p.estado }}" data-situacion="{{ p.situacion }}">
+        <span class="paso__punto">{{ loop.index }}</span>
+        <div>
+          <strong>{{ p.etiqueta }}{% if p.situacion == 'actual' %} (actual){% endif %}</strong>
+          <p>{% if p.fecha %}{{ p.fecha.strftime('%d/%m/%Y %H:%M') }} · {% endif %}{{ p.descripcion if p.situacion != 'omitido' else 'No fue necesario' }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+
+    <h3>Historial</h3>
+    <ul class="historial" id="historial">
+      {% for h in historial %}
+        <li><strong>{{ ETIQUETA_ESTADO[h.estado_nuevo] }}</strong> · {{ h.fecha_cambio.strftime('%d/%m/%Y %H:%M') }} · {{ h.nombre_completo }}{% if h.comentario %}<br><span class="texto-secundario">{{ h.comentario }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% from "_componentes.html" import icono with context %}
+<aside class="lateral" aria-label="Operación TI">
+  <p class="lateral__titulo">Operación TI</p>
+  <a class="lateral__link{% if activo == 'bandeja' %} lateral__link--activo{% endif %}" href="{{ url_for('ti.consola', vista='bandeja') }}" id="vistaBandeja">
+    {{ icono('ticket', 18) }} Bandeja unificada <span class="contador" id="cuentaBandeja">{{ cuentas.bandeja }}</span></a>
+  <a class="lateral__link{% if activo == 'por_aprobar' %} lateral__link--activo{% endif %}" href="{{ url_for('ti.consola', vista='por_aprobar') }}" id="vistaPorAprobar">
+    {{ icono('check', 18) }} Por aprobar <span class="contador" id="cuentaPorAprobar">{{ cuentas.por_aprobar }}</span></a>
+  <a class="lateral__link{% if activo == 'rezago' %} lateral__link--activo{% endif %}" href="{{ url_for('ti.consola', vista='rezago') }}" id="vistaRezago">
+    {{ icono('alerta', 18) }} Alertas de rezago <span class="contador{% if cuentas.rezago %} contador--alerta{% endif %}" id="cuentaRezago">{{ cuentas.rezago }}</span></a>
+  <a class="lateral__link{% if activo == 'tecnicos' %} lateral__link--activo{% endif %}" href="{{ url_for('ti.tecnicos') }}" id="vistaTecnicos">
+    {{ icono('usuarios', 18) }} Técnicos y serv. social</a>
+</aside>

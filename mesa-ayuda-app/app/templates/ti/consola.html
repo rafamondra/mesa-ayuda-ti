@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import badge_estado, badge_prioridad, badge_canal, icono, icono_categoria with context %}
+{% block titulo %}Consola TI · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<div class="consola">
+  {% set activo = vista %}{% include "ti/_lateral.html" %}
+  <div class="consola__principal">
+    <h1 id="tituloPanel" class="titulo-pagina">Consola del Jefe de TI</h1>
+    {% if cuentas.rezago %}
+    <section class="aviso-rezago" id="avisoRezago">
+      <span>{{ icono('alerta') }}</span>
+      <div>
+        <strong>Recordatorio balanceado: {{ cuentas.rezago }} ticket{{ 's' if cuentas.rezago != 1 }} sin movimiento más días de los permitidos</strong>
+        <p>Se envía como máximo un recordatorio al día por ticket, para no saturar al equipo.</p>
+      </div>
+      <form method="post" action="{{ url_for('ti.enviar_recordatorios') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--secundario" id="btnRecordatorios">Enviar recordatorios</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <div class="encabezado-seccion">
+        <div>
+          <h2 id="tituloVista">{{ titulo_vista }}</h2>
+          <p class="texto-secundario" style="margin:0">
+            {% if vista == 'por_aprobar' %}Tickets nuevos esperando aprobación y técnico.
+            {% elif vista == 'rezago' %}Tickets abiertos que superan los días permitidos según su prioridad.
+            {% else %}Todas las solicitudes abiertas (web, WhatsApp y otros canales), las más urgentes primero.{% endif %}
+          </p>
+        </div>
+      </div>
+      {% if tickets %}
+      <div class="lista-tickets" id="listaConsola">
+        {% for t in tickets %}
+        <div class="ticket-fila ticket-fila--consola{% if t.rezagado %} ticket-fila--rezago{% endif %}" data-id="{{ t.id_ticket }}">
+          <span class="ticket-fila__icono">{{ icono_categoria(t.nombre_categoria) }}</span>
+          <span class="ticket-fila__texto">
+            <span class="ticket-fila__arriba">
+              <strong class="ticket-fila__folio">#{{ folio(t.id_ticket) }}</strong>
+              {{ badge_canal(t) }} {{ badge_prioridad(t.prioridad) }} {{ badge_estado(t.estado) }}
+              {% if t.rezagado %}<span class="badge badge--prioridad-critica">Rezago · {{ t.dias_sin_movimiento }} días</span>{% endif %}
+            </span>
+            <span class="ticket-fila__titulo">{{ t.titulo }}</span>
+            <span class="ticket-fila__meta">
+              {{ t.fecha_creacion.strftime('%d/%m/%Y %H:%M') }} · {{ t.nombre_area }} · {{ t.edificio }} · {{ t.nombre_usuario_afectado }}
+              {% if t.id_usuario_que_reporta != t.id_usuario_afectado %}(por {{ t.nombre_usuario_que_reporta }}){% endif %}
+              {% if t.fotos %} · Foto adjunta{% endif %}
+              {% if t.nombre_tecnico_asignado %} · Asignado a {{ t.nombre_tecnico_asignado }}{% endif %}
+            </span>
+          </span>
+          <span class="ticket-fila__acciones">
+            <a class="btn btn--secundario btn--chico" href="{{ url_for('tickets.detalle', id_ticket=t.id_ticket) }}">Ver</a>
+            <a class="btn btn--primario btn--chico" id="asignar{{ t.id_ticket }}" href="{{ url_for('ti.asignar', id_ticket=t.id_ticket) }}">{{ 'Reasignar' if t.id_tecnico_asignado else 'Aprobar y asignar' }}</a>
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="texto-secundario" id="sinTickets">No hay tickets en esta vista. 🎉</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

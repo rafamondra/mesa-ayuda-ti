@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Mesa de Ayuda TI{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body>
+{% block cuerpo %}
+  <header class="navbar">
+    <a class="marca" href="{{ url_for('principal.index') }}" style="color:inherit;text-decoration:none">
+      <span class="marca__icono" aria-hidden="true">{% include "_icono_ticket.svg" %}</span>
+      <span>
+        <div class="marca__nombre">Mesa de Ayuda TI</div>
+        <div class="marca__sub">Soporte Técnico Institucional · Red Local</div>
+      </span>
+    </a>
+    {% set ep = request.endpoint or '' %}
+    <nav class="menu" aria-label="Menú principal">
+      {% if session.rol in ('solicitante', 'jefe_area') %}
+        <a href="{{ url_for('principal.inicio_solicitante') }}" class="menu__link{% if ep == 'principal.inicio_solicitante' %} menu__link--activo{% endif %}" id="menuInicio">Inicio</a>
+        <a href="{{ url_for('tickets.nuevo') }}" class="menu__link{% if ep == 'tickets.nuevo' %} menu__link--activo{% endif %}" id="menuReportar">Reportar falla</a>
+        <a href="{{ url_for('tickets.mis_tickets') }}" class="menu__link{% if ep in ('tickets.mis_tickets', 'tickets.detalle') %} menu__link--activo{% endif %}" id="menuMisTickets">Mis tickets</a>
+        <a href="{{ url_for('autoayuda.autoayuda') }}" class="menu__link{% if ep in ('autoayuda.autoayuda', 'autoayuda.guia') %} menu__link--activo{% endif %}" id="menuAutoayuda">Autoayuda</a>
+      {% elif session.rol == 'tecnico' %}
+        <a href="{{ url_for('tecnico.inicio') }}" class="menu__link{% if ep in ('tecnico.inicio', 'tecnico.atender') %} menu__link--activo{% endif %}" id="menuAsignados">Mis asignados</a>
+        <a href="{{ url_for('tecnico.repositorio') }}" class="menu__link{% if ep == 'tecnico.repositorio' %} menu__link--activo{% endif %}" id="menuRepositorio">Repositorio TI</a>
+        <a href="{{ url_for('autoayuda.autoayuda') }}" class="menu__link{% if ep in ('autoayuda.autoayuda', 'autoayuda.guia', 'autoayuda.nueva_guia') %} menu__link--activo{% endif %}" id="menuGuias">Guías</a>
+      {% elif session.rol in ('jefe_ti', 'lider_tecnico') %}
+        <a href="{{ url_for('ti.consola') }}" class="menu__link{% if ep in ('ti.consola', 'ti.asignar') %} menu__link--activo{% endif %}" id="menuConsola">Consola TI</a>
+        {% if session.rol == 'lider_tecnico' %}<a href="{{ url_for('tecnico.inicio') }}" class="menu__link{% if ep in ('tecnico.inicio', 'tecnico.atender') %} menu__link--activo{% endif %}" id="menuAsignados">Mis asignados</a>{% endif %}
+        <a href="{{ url_for('ti.tecnicos') }}" class="menu__link{% if ep == 'ti.tecnicos' %} menu__link--activo{% endif %}" id="menuTecnicos">Técnicos</a>
+        <a href="{{ url_for('tecnico.repositorio') }}" class="menu__link{% if ep == 'tecnico.repositorio' %} menu__link--activo{% endif %}" id="menuRepositorio">Repositorio TI</a>
+        <a href="{{ url_for('autoayuda.autoayuda') }}" class="menu__link{% if ep in ('autoayuda.autoayuda', 'autoayuda.guia', 'autoayuda.nueva_guia') %} menu__link--activo{% endif %}" id="menuGuias">Guías</a>
+        <a href="{{ url_for('autoayuda.whatsapp') }}" class="menu__link{% if ep == 'autoayuda.whatsapp' %} menu__link--activo{% endif %}" id="menuWhatsapp">WhatsApp</a>
+        {% if session.rol == 'jefe_ti' %}<a href="{{ url_for('principal.inicio_directivo') }}" class="menu__link{% if ep == 'principal.inicio_directivo' %} menu__link--activo{% endif %}" id="menuMetricas">Métricas</a>{% endif %}
+      {% elif session.rol == 'directivo' %}
+        <a href="{{ url_for('principal.inicio_directivo') }}" class="menu__link{% if ep == 'principal.inicio_directivo' %} menu__link--activo{% endif %}" id="menuDashboard">Dashboard</a>
+      {% endif %}
+    </nav>
+    <div class="usuario">
+      <a href="{{ url_for('autoayuda.notificaciones') }}" class="campana{% if ep == 'autoayuda.notificaciones' %} campana--activa{% endif %}" id="campana" title="Notificaciones" aria-label="Notificaciones: {{ avisos_sin_leer }} sin leer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        {% if avisos_sin_leer %}<span class="campana__contador" id="contadorAvisos">{{ avisos_sin_leer if avisos_sin_leer < 100 else '99+' }}</span>{% endif %}
+      </a>
+      <span class="avatar" aria-hidden="true">{{ session.nombre.split()[:2] | map('first') | join | upper }}</span>
+      <span class="usuario__texto">
+        <div class="usuario__nombre" id="nombreUsuario">{{ session.nombre }}</div>
+        <div class="usuario__area">{{ nombre_rol(session.rol) }} · {{ session.area }}</div>
+      </span>
+      <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--secundario" id="btnSalir" type="submit">Salir</button>
+      </form>
+    </div>
+  </header>
+  <main class="contenedor">
+    {% from "_componentes.html" import mensajes with context %}
+    {{ mensajes() }}
+    {% block contenido %}{% endblock %}
+  </main>
+{% endblock %}
+</body>
+</html>

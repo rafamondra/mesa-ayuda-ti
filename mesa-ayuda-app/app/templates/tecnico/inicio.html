@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import badge_estado, badge_prioridad, badge_canal, icono_categoria with context %}
+{% block titulo %}Mis asignados · Mesa de Ayuda TI{% endblock %}
+{% macro fila(t) -%}
+<a class="ticket-fila{% if t.rezagado %} ticket-fila--rezago{% endif %}" href="{{ url_for('tecnico.atender', id_ticket=t.id_ticket) }}" data-id="{{ t.id_ticket }}">
+  <span class="ticket-fila__icono">{{ icono_categoria(t.nombre_categoria) }}</span>
+  <span class="ticket-fila__texto">
+    <span class="ticket-fila__arriba">
+      <strong class="ticket-fila__folio">#{{ folio(t.id_ticket) }}</strong>
+      {{ badge_estado(t.estado) }} {{ badge_prioridad(t.prioridad) }} {{ badge_canal(t) }}
+      {% if t.rezagado %}<span class="badge badge--prioridad-critica">Rezago · {{ t.dias_sin_movimiento }} días</span>{% endif %}
+    </span>
+    <span class="ticket-fila__titulo">{{ t.titulo }}</span>
+    <span class="ticket-fila__meta">{{ t.nombre_area }} · {{ t.edificio }} · {{ t.nombre_usuario_afectado }}{% if t.numero_inventario %} · Equipo {{ t.numero_inventario }}{% endif %}</span>
+  </span>
+</a>
+{%- endmacro %}
+{% block contenido %}
+<h1 id="tituloPanel" class="titulo-pagina">Mis tickets asignados</h1>
+<section class="card">
+  <h2>Por atender (<span id="totalActivos">{{ activos|length }}</span>)</h2>
+  {% if activos %}
+    <div class="lista-tickets" id="listaActivos">{% for t in activos %}{{ fila(t) }}{% endfor %}</div>
+  {% else %}
+    <p class="texto-secundario" id="sinTickets">No tienes tickets pendientes. 🎉</p>
+  {% endif %}
+</section>
+{% if resueltos %}
+<section class="card" style="margin-top:24px">
+  <h2>Resueltos recientemente</h2>
+  <div class="lista-tickets" id="listaResueltos">{% for t in resueltos %}{{ fila(t) }}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}

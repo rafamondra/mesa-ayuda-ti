@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono, badge_estado with context %}
+{% block titulo %}Dashboard directivo · Mesa de Ayuda TI{% endblock %}
+{% macro kpi(id, titulo, valor, nota='', var=None, alerta=False) -%}
+<div class="kpi{% if alerta %} kpi--alerta{% endif %}" id="{{ id }}">
+  <span class="kpi__titulo">{{ titulo }}</span>
+  <strong class="kpi__valor">{{ valor }}</strong>
+  <span class="kpi__nota">{% if var is not none %}<span class="{{ 'kpi__sube' if var >= 0 else 'kpi__baja' }}">{{ '%+d' % var }}%</span> vs periodo anterior{% else %}{{ nota }}{% endif %}</span>
+</div>
+{%- endmacro %}
+{% block contenido %}
+<div class="dashboard-encabezado">
+  <div>
+    <h1 id="tituloPanel" style="margin:0">Métricas operativas</h1>
+    <p class="texto-secundario" style="margin:0">Periodo: <strong id="etiquetaPeriodo">{{ f.etiqueta }}</strong> · Datos en vivo, actualizados a las {{ actualizado.strftime('%H:%M') }}</p>
+  </div>
+  <div class="dashboard-exportar">
+    <a class="btn btn--secundario btn--chico" id="btnExportarCsv" href="{{ url_for('dashboard.exportar_csv', **parametros) }}">Exportar Excel (CSV)</a>
+    <a class="btn btn--primario btn--chico" id="btnExportarPdf" href="{{ url_for('dashboard.exportar_pdf', **parametros) }}">Descargar PDF</a>
+  </div>
+</div>
+
+<form class="card filtros-dashboard" method="get" id="formFiltros">
+  <div class="campo">
+    <label for="selPeriodo">Periodo</label>
+    <select name="periodo" id="selPeriodo">
+      {% set tipo = request.args.get('periodo') or 'mes' %}
+      <option value="dia" {% if tipo == 'dia' %}selected{% endif %}>Un día</option>
+      <option value="mes" {% if tipo == 'mes' %}selected{% endif %}>Un mes</option>
+      <option value="rango" {% if tipo == 'rango' %}selected{% endif %}>Rango de fechas</option>
+    </select>
+  </div>
+  <div class="campo" data-periodo="dia">
+    <label for="txtFecha">Día</label>
+    <input type="date" name="fecha" id="txtFecha" value="{{ request.args.get('fecha') or hoy.isoformat() }}">
+  </div>
+  <div class="campo" data-periodo="mes">
+    <label for="txtMes">Mes</label>
+    <input type="month" name="mes" id="txtMes" value="{{ request.args.get('mes') or hoy.strftime('%Y-%m') }}">
+  </div>
+  <div class="campo" data-periodo="rango">
+    <label for="txtDesde">Desde</label>
+    <input type="date" name="desde" id="txtDesde" value="{{ request.args.get('desde', '') }}">
+  </div>
+  <div class="campo" data-periodo="rango">
+    <label for="txtHasta">Hasta</label>
+    <input type="date" name="hasta" id="txtHasta" value="{{ request.args.get('hasta', '') }}">
+  </div>
+  <div class="campo">
+    <label for="selArea">Área</label>
+    <select name="area" id="selArea">
+      <option value="">Todas las áreas</option>
+      {% for a in areas %}<option value="{{ a.id_area }}" {% if f.id_area == a.id_area %}selected{% endif %}>{{ a.nombre_area }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="selEdificio">Edificio</label>
+    <select name="edificio" id="selEdificio">
+      <option value="">Todos</option>
+      {% for e in edificios %}<option value="{{ e }}" {% if f.edificio == e %}selected{% endif %}>{{ e }}</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn btn--primario" type="submit" id="btnFiltrar">Aplicar</button>
+</form>
+
+{% set k = datos.kpis %}
+<section class="kpis" id="kpis">
+  {{ kpi('kpiResueltos', 'Tickets atendidos (resueltos)', k.resueltos, var=k.variacion_resueltos, nota='Sin periodo anterior para comparar') }}
+  {{ kpi('kpiRecibidos', 'Tickets recibidos', k.recibidos, var=k.variacion_recibidos, nota='Sin periodo anterior para comparar') }}
+  {{ kpi('kpiPromedio', 'Tiempo promedio de solución', formato_duracion(k.promedio_horas), nota='Desde el reporte hasta el cierre') }}
+  {{ kpi('kpiPendientes', 'Pendientes hoy', k.pendientes, nota=(k.rezagados ~ ' con rezago') if k.rezagados else 'Ninguno con rezago', alerta=k.rezagados > 0) }}
+</section>
+{% if datos.canales %}
+<p class="canales" id="canales">Canales de recepción:
+  {% for c in datos.canales %}<span class="badge badge--canal{% if c.canal_recepcion == 'whatsapp' %} badge--whatsapp{% endif %}">{{ ETIQUETA_CANAL[c.canal_recepcion] }} {{ c.porcentaje }}%</span>{% endfor %}
+</p>
+{% endif %}
+
+<div class="graficas">
+  <section class="card">
+    <h2>Fallas más comunes por categoría</h2>
+    {% if datos.categorias %}
+    <ul class="barras" id="graficaCategorias">
+      {% for f in datos.categorias %}
+      <li class="barra" data-total="{{ f.total }}">
+        <div class="barra__fila"><span>{{ f.nombre_categoria }}</span><strong>{{ f.total }} ticket{{ 's' if f.total != 1 }} ({{ f.porcentaje }}%)</strong></div>
+        <div class="barra__fondo"><div class="barra__relleno" style="width: {{ f.ancho }}%"></div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="texto-secundario" id="graficaCategorias">Sin tickets en este periodo.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Demanda de soporte por área</h2>
+    {% if datos.areas %}
+    <ul class="barras" id="graficaAreas">
+      {% for f in datos.areas %}
+      <li class="barra" data-total="{{ f.total }}">
+        <div class="barra__fila"><span>{{ f.nombre_area }} ({{ f.edificio }})</span><strong>{{ f.total }} solicitud{{ 'es' if f.total != 1 }}</strong></div>
+        <div class="barra__fondo"><div class="barra__relleno barra__relleno--area" style="width: {{ f.ancho }}%"></div></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="texto-secundario" id="graficaAreas">Sin tickets en este periodo.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card" style="margin-top: var(--space-lg)">
+  <h2>Historial por equipo de cómputo · evaluación de renovación</h2>
+  <p class="texto-secundario">Fallas de los últimos 6 meses (hasta el {{ f.hasta.strftime('%d/%m/%Y') }}). Con 4 o más se sugiere renovar; con 2 o 3, vigilar.</p>
+  {% if datos.equipos %}
+  <div class="equipos" id="historialEquipos">
+    {% for e in datos.equipos %}
+    <details class="equipo" id="equipo{{ e.id_equipo }}" data-evaluacion="{{ e.evaluacion }}">
+      <summary>
+        <strong class="equipo__nombre">{{ e.numero_inventario }} · {{ e.marca_modelo or e.tipo_equipo }}</strong>
+        <span class="texto-secundario">{{ e.nombre_area }} · {{ e.edificio }}</span>
+        <span class="equipo__fallas">{{ e.fallas }} falla{{ 's' if e.fallas != 1 }}{% if e.visitas_taller %} · {{ e.visitas_taller }} en taller{% endif %}</span>
+        <span class="equipo__ultima">{{ e.incidencias[0].titulo if e.incidencias }}</span>
+        <span class="evaluacion evaluacion--{{ e.evaluacion }}">{{ ETIQUETA_EVALUACION[e.evaluacion] }}</span>
+      </summary>
+      <ul class="historial">
+        {% for i in e.incidencias %}
+        <li><a href="{{ url_for('tickets.detalle', id_ticket=i.id_ticket) }}">#{{ folio(i.id_ticket) }}</a> · {{ i.fecha_creacion.strftime('%d/%m/%Y') }} · {{ i.titulo }} {{ badge_estado(i.estado) }}
+          {% if i.solucion %}<br><span class="texto-secundario">Solución: {{ i.solucion }}</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="texto-secundario" id="historialEquipos">Ningún equipo con fallas registradas.</p>
+  {% endif %}
+</section>
+
+<section class="card" style="margin-top: var(--space-lg)">
+  <h2>Detalle de tickets y cómo se resolvieron ({{ datos.detalle|length }})</h2>
+  {% if datos.detalle %}
+  <div class="tabla-contenedor">
+    <table class="tabla" id="tablaDetalle">
+      <thead><tr><th>Folio</th><th>Fecha</th><th>Área</th><th>Categoría</th><th>Estado</th><th>Técnico</th><th>Tiempo</th><th>Solución</th></tr></thead>
+      <tbody>
+      {% for t in datos.detalle[:50] %}
+        <tr data-id="{{ t.id_ticket }}">
+          <td><a href="{{ url_for('tickets.detalle', id_ticket=t.id_ticket) }}">#{{ folio(t.id_ticket) }}</a></td>
+          <td>{{ t.fecha_creacion.strftime('%d/%m/%Y') }}</td>
+          <td>{{ t.nombre_area }}</td>
+          <td>{{ t.nombre_categoria }}</td>
+          <td>{{ badge_estado(t.estado) }}</td>
+          <td>{{ t.nombre_tecnico_asignado or '—' }}</td>
+          <td>{{ formato_duracion(t.horas|float) if t.horas is not none else '—' }}</td>
+          <td class="tabla__solucion">{{ t.solucion or '—' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if datos.detalle|length > 50 %}<p class="texto-secundario" id="masTickets">Se muestran los 50 más recientes. Descarga el CSV para ver los {{ datos.detalle|length }}.</p>{% endif %}
+  {% else %}
+    <p class="texto-secundario" id="tablaDetalle">No hay tickets en este periodo.</p>
+  {% endif %}
+</section>
+
+<script>
+  // Muestra solo los campos de fecha del periodo elegido (sin JS se ven todos)
+  (function () {
+    var sel = document.getElementById('selPeriodo');
+    function actualizar() {
+      document.querySelectorAll('[data-periodo]').forEach(function (c) {
+        c.hidden = c.dataset.periodo !== sel.value;
+      });
+    }
+    sel.addEventListener('change', actualizar);
+    actualizar();
+  })();
+</script>
+{% endblock %}

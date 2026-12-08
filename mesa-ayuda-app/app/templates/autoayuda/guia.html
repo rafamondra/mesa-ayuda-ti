@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono, icono_categoria with context %}
+{% block titulo %}{{ articulo.titulo }} · Autoayuda{% endblock %}
+{% block contenido %}
+<p><a href="{{ url_for('autoayuda.autoayuda') }}" id="linkVolverGuias">← Todas las guías</a></p>
+<section class="card">
+  <div class="articulo__cabeza">
+    <span class="guia-tarjeta__icono">{{ icono_categoria(articulo.nombre_categoria, 30) }}</span>
+    <div>
+      <h1 id="tituloGuia" style="margin:0">{{ articulo.titulo }}</h1>
+      <p class="texto-secundario" style="margin:0">{{ articulo.nombre_categoria }} · {{ pasos|length }} paso{{ 's' if pasos|length != 1 }} · sigue uno por uno</p>
+    </div>
+  </div>
+  <ol class="pasos-guia" id="pasosGuia">
+    {% for p in pasos %}
+    <li class="paso-guia" id="paso{{ p.numero_paso }}">
+      <span class="paso-guia__numero" aria-hidden="true">{{ p.numero_paso }}</span>
+      <div>
+        <p class="paso-guia__texto">{{ p.instruccion }}</p>
+        {% if p.ruta_imagen %}<img class="paso-guia__imagen" src="{{ url_for('autoayuda.imagen_paso', id_articulo=articulo.id_articulo, numero_paso=p.numero_paso) }}" alt="Imagen del paso {{ p.numero_paso }}">{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+<section class="card resultado-guia" id="resultadoGuia">
+  <h2>¿Se arregló?</h2>
+  <form method="post" action="{{ url_for('autoayuda.resultado', id_articulo=articulo.id_articulo) }}" class="resultado-guia__botones">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn--exito btn--grande" name="resuelto" value="si" id="btnSiResolvio">{{ icono('check') }} Sí, ya funciona</button>
+    <button class="btn btn--secundario btn--grande" name="resuelto" value="no" id="btnNoResolvio">{{ icono('ticket') }} No, quiero reportarlo</button>
+  </form>
+</section>
+{% endblock %}

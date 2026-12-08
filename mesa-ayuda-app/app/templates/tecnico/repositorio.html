@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono_categoria with context %}
+{% block titulo %}Repositorio interno · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<section class="card">
+  <div class="encabezado-seccion">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h1 id="tituloPanel" style="margin:0">Repositorio interno técnico</h1>
+        <span class="badge badge--slate">Solo TI</span>
+      </div>
+      <p class="texto-secundario" style="margin:4px 0 0">Soluciones documentadas por el equipo, organizadas por categoría.</p>
+    </div>
+    <form method="get" class="buscador" role="search">
+      {% if id_categoria %}<input type="hidden" name="categoria" value="{{ id_categoria }}">{% endif %}
+      <input type="search" name="q" id="txtBuscar" value="{{ busqueda }}" placeholder="Buscar solución…" aria-label="Buscar solución">
+      <button class="btn btn--secundario btn--chico" id="btnBuscar">Buscar</button>
+    </form>
+  </div>
+  <div class="filtros" id="filtros">
+    <a class="filtro{% if not id_categoria %} filtro--activo{% endif %}" href="{{ url_for('tecnico.repositorio', q=busqueda or None) }}">Todas</a>
+    {% for c in categorias %}
+      <a class="filtro{% if id_categoria == c.id_categoria %} filtro--activo{% endif %}" id="filtro{{ c.id_categoria }}" href="{{ url_for('tecnico.repositorio', categoria=c.id_categoria, q=busqueda or None) }}">{{ c.nombre_categoria }} ({{ c.total }})</a>
+    {% endfor %}
+  </div>
+  {% if articulos %}
+  <div class="articulos" id="listaArticulos">
+    {% for a in articulos %}
+    <article class="articulo" id="art{{ a.id_articulo }}" data-id="{{ a.id_articulo }}">
+      <div class="articulo__cabeza">
+        <span class="ticket-fila__icono">{{ icono_categoria(a.nombre_categoria) }}</span>
+        <div><h3>{{ a.titulo }}</h3>
+        <p class="texto-secundario">{{ a.nombre_categoria }} · {{ a.autor }} · {{ a.fecha_publicacion.strftime('%d/%m/%Y') }}</p></div>
+      </div>
+      <ol>{% for p in pasos.get(a.id_articulo, []) %}<li>{{ p.instruccion }}</li>{% endfor %}</ol>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="texto-secundario" id="sinArticulos">No hay soluciones que coincidan.</p>
+  {% endif %}
+</section>
+{% endblock %}

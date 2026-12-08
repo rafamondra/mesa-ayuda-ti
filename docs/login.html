@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="css/estilos.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js"></script><script src="js/auth.js"></script><title>Iniciar sesión · Mesa de Ayuda TI</title></head><body>
+<div class="centro"><div class="marca"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg></div> Mesa de Ayuda TI</div>
+<form class="tarjeta" id="frmLogin" novalidate>
+  <h1>Iniciar sesión</h1><p class="muted">Entra con tu correo institucional.</p>
+  <label for="txtCorreo">Correo</label><input id="txtCorreo" type="email" autocomplete="email" placeholder="nombre@escuela.mx">
+  <label for="txtContrasena">Contraseña</label><input id="txtContrasena" type="password" autocomplete="current-password">
+  <div class="chk"><input id="chkRecordar" type="checkbox" checked><label for="chkRecordar" style="margin:0;font-weight:400">Recordar mi correo</label></div>
+  <button class="btn" id="btnIngresar" type="submit">Ingresar</button>
+  <div id="mensaje" class="msg" role="alert"></div>
+  <p class="pie">¿No tienes cuenta? <a href="registro.html" id="lnkRegistro">Regístrate</a></p>
+  <div class="aviso">¿Tu computadora no tiene internet? Puedes reportar desde tu celular o pedirle a tu jefe de área que levante el reporte por ti.</div>
+</form></div>
+<script>
+  document.getElementById("frmLogin").addEventListener("submit", iniciarSesion);
+  const c = localStorage.getItem(CLAVE_CORREO); if (c) document.getElementById("txtCorreo").value = c;
+  if (new URLSearchParams(location.search).has("salida")) mostrar("mensaje", "Cerraste sesión.", "ok");
+  if (leerSesion()) location.href = "home.html";
+</script></body></html>

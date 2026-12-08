@@ -1,0 +1,64 @@
+{# Componentes reutilizables del diseño (StatusBadge, PriorityBadge, ChannelBadge, iconos) #}
+
+{% macro badge_estado(estado) -%}
+<span class="badge badge--{{ estado }}" data-estado="{{ estado }}">{{ ETIQUETA_ESTADO[estado] }}</span>
+{%- endmacro %}
+
+{% macro badge_prioridad(prioridad) -%}
+<span class="badge badge--prioridad-{{ prioridad }}">{{ ETIQUETA_PRIORIDAD[prioridad] }}</span>
+{%- endmacro %}
+
+{% macro badge_canal(ticket) -%}
+{% if ticket.id_usuario_que_reporta != ticket.id_usuario_afectado %}
+<span class="badge badge--canal">Por terceros</span>
+{% else %}
+<span class="badge badge--canal{% if ticket.canal_recepcion == 'whatsapp' %} badge--whatsapp{% endif %}">{{ ETIQUETA_CANAL[ticket.canal_recepcion] }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro icono(nombre, tam=22) -%}
+<svg width="{{ tam }}" height="{{ tam }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if nombre == 'wifi' -%}<path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><path d="M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="19.5" r="1"/>
+{%- elif nombre == 'impresora' -%}<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>
+{%- elif nombre == 'llave' -%}<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>
+{%- elif nombre == 'monitor' -%}<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>
+{%- elif nombre == 'camara' -%}<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>
+{%- elif nombre == 'check' -%}<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+{%- elif nombre == 'ayuda' -%}<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7v.5"/><circle cx="12" cy="17" r=".6"/>
+{%- elif nombre == 'whatsapp' -%}<path d="M3 21l1.6-4.6A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2-2l.8-1-1-2z"/>
+{%- elif nombre == 'alerta' -%}<path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6"/>
+{%- elif nombre == 'usuarios' -%}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>
+{%- else -%}<path d="M3 8a2 2 0 0 0 2-2V5h14v1a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2v1H5v-1a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 9h6M9 15h6"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro icono_categoria(nombre_categoria, tam=22) -%}
+{{ icono({'Redes':'wifi','Impresoras':'impresora','Hardware':'llave','Software':'monitor'}.get(nombre_categoria, 'ticket'), tam) }}
+{%- endmacro %}
+
+{% macro tarjeta_ticket(t) -%}
+<a class="ticket-fila" href="{{ url_for('tickets.detalle', id_ticket=t.id_ticket) }}" data-id="{{ t.id_ticket }}">
+  <span class="ticket-fila__icono">{{ icono_categoria(t.nombre_categoria) }}</span>
+  <span class="ticket-fila__texto">
+    <span class="ticket-fila__arriba">
+      <strong class="ticket-fila__folio">#{{ folio(t.id_ticket) }}</strong>
+      {{ badge_estado(t.estado) }} {{ badge_prioridad(t.prioridad) }} {{ badge_canal(t) }}
+    </span>
+    <span class="ticket-fila__titulo">{{ t.titulo }}</span>
+    <span class="ticket-fila__meta">
+      {{ t.fecha_creacion.strftime('%d/%m/%Y %H:%M') }} · {{ t.nombre_area }} · {{ t.edificio }}
+      {% if t.id_usuario_que_reporta != t.id_usuario_afectado %} · Afectado: {{ t.nombre_usuario_afectado }}{% endif %}
+      {% if t.nombre_tecnico_asignado %} · Atiende: {{ t.nombre_tecnico_asignado }}{% endif %}
+    </span>
+  </span>
+</a>
+{%- endmacro %}
+
+{% macro mensajes() -%}
+{% with lista = get_flashed_messages(with_categories=true) %}
+  {% for categoria, texto in lista %}
+    <div class="alerta alerta--{{ categoria }}" id="mensaje" role="{{ 'alert' if categoria == 'error' else 'status' }}">{{ texto }}</div>
+  {% endfor %}
+{% endwith %}
+{%- endmacro %}

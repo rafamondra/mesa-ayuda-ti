@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="css/estilos.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/config.js"></script><script src="js/auth.js"></script><title>Inicio · Mesa de Ayuda TI</title></head><body>
+<header class="top"><div class="marca"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg></div> Mesa de Ayuda TI</div>
+<div class="usuario"><div><b id="nombreUsuario"></b><small id="areaUsuario"></small></div><button class="btn-sec" id="btnSalir">Salir</button></div></header>
+<main>
+  <h1 id="saludo">Hola</h1><p class="muted">¿Qué necesitas hoy?</p>
+  <div class="accesos">
+    <a class="acceso" href="#reportar"><div class="i">🛠️</div><h2>Reportar falla</h2><p class="muted">Cuéntanos qué pasa con tu equipo.</p></a>
+    <a class="acceso" href="#"><div class="i">📋</div><h2>Mis tickets</h2><p class="muted">Revisa el estado de tus reportes.</p></a>
+    <a class="acceso" href="#"><div class="i">🙌</div><h2>Autoayuda</h2><p class="muted">Guías paso a paso para fallas sencillas.</p></a>
+  </div>
+  <section id="reportar" class="tarjeta" style="max-width:none;margin-top:24px">
+    <h2>Borrador de reporte</h2>
+    <p class="muted">Lo que escribas se guarda en este navegador (localStorage) aunque cierres la página.</p>
+    <textarea id="txtBorrador" placeholder="Ej. La impresora del área no imprime desde ayer..."></textarea>
+    <p class="muted" id="estadoBorrador"></p>
+  </section>
+  <div class="aviso">El sistema completo (asignación, técnicos, dashboard) se instala en los servidores de la institución. Este portal demuestra el registro y el inicio de sesión con Supabase.</div>
+</main>
+<script>
+  const s = protegerPagina();
+  if (s) {
+    document.getElementById("nombreUsuario").textContent = s.nombre;
+    document.getElementById("areaUsuario").textContent = s.area;
+    document.getElementById("saludo").textContent = "Hola, " + s.nombre.split(" ")[0];
+  }
+  document.getElementById("btnSalir").addEventListener("click", cerrarSesion);
+  const t = document.getElementById("txtBorrador");
+  t.value = localStorage.getItem(CLAVE_BORRADOR) || "";
+  t.addEventListener("input", () => { localStorage.setItem(CLAVE_BORRADOR, t.value); document.getElementById("estadoBorrador").textContent = "Guardado en este navegador."; });
+</script></body></html>

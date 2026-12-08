@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono with context %}
+{% block titulo %}Notificaciones · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<section class="card">
+  <div class="encabezado-seccion">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h1 id="tituloPanel" style="margin:0">Notificaciones</h1>
+        {% if avisos_sin_leer %}<span class="badge badge--navy">{{ avisos_sin_leer }} sin leer</span>{% endif %}
+      </div>
+      <p class="texto-secundario" style="margin:4px 0 0">Avisos de avance, asignación, cierre y rezago de tus tickets.</p>
+    </div>
+    {% if avisos_sin_leer %}
+    <form method="post" action="{{ url_for('autoayuda.leer_todas') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn--secundario btn--chico" id="btnLeerTodas">Marcar todas como leídas</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if notificaciones %}
+  <ul class="avisos" id="listaAvisos">
+    {% for n in notificaciones %}
+    <li class="aviso{% if not n.leida %} aviso--nuevo{% endif %}" id="aviso{{ n.id_notificacion }}" data-leida="{{ 1 if n.leida else 0 }}">
+      <form method="post" action="{{ url_for('autoayuda.abrir_notificacion', id_notificacion=n.id_notificacion) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="aviso__boton">
+          <span class="aviso__icono aviso__icono--{{ n.tipo_notificacion }}">{{ icono({'asignacion': 'usuarios', 'rezago': 'alerta'}.get(n.tipo_notificacion, 'check')) }}</span>
+          <span class="aviso__texto">
+            <span class="aviso__mensaje">{{ n.mensaje }}</span>
+            <span class="texto-secundario">#{{ folio(n.id_ticket) }} · {{ n.titulo }} · {{ n.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</span>
+          </span>
+          {% if not n.leida %}<span class="aviso__punto" aria-label="Sin leer"></span>{% endif %}
+        </button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p class="texto-secundario" id="sinAvisos">No tienes notificaciones todavía.</p>
+  {% endif %}
+</section>
+{% endblock %}

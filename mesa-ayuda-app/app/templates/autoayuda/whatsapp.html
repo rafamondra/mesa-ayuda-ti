@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono with context %}
+{% block titulo %}Simulador de WhatsApp · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<div class="simulador">
+  <section class="card">
+    <h1 id="tituloPanel">Simulador del canal WhatsApp</h1>
+    <p class="texto-secundario">El sistema opera solo en la red local, así que no se conecta a WhatsApp Business. Esta pantalla hace lo mismo que haría el webhook: recibe el mensaje de un número registrado, clasifica la falla y crea el ticket automáticamente con canal «WhatsApp».</p>
+    <form method="post" enctype="multipart/form-data" id="formWhatsapp">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="campo">
+        <label for="selTelefono">¿Quién escribe? (número registrado)</label>
+        <select name="telefono" id="selTelefono">
+          {% for u in usuarios %}
+            <option value="{{ u.telefono_whatsapp }}" {% if enviado.get('telefono') == u.telefono_whatsapp %}selected{% endif %}>{{ u.nombre_completo }} · {{ u.telefono_whatsapp }}</option>
+          {% endfor %}
+          <option value="5599999999" {% if enviado.get('telefono') == '5599999999' %}selected{% endif %}>Número desconocido · 5599999999</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="txtMensajeWhatsapp">Mensaje</label>
+        <textarea name="mensaje" id="txtMensajeWhatsapp" rows="3" maxlength="1000" placeholder="Ej. Mi computadora no tiene internet desde la mañana"></textarea>
+      </div>
+      <div class="campo">
+        <label for="fotoWhatsapp">Foto (opcional)</label>
+        <input type="file" name="foto" id="fotoWhatsapp" accept="image/*">
+      </div>
+      <div class="acciones">
+        <button class="btn btn--whatsapp" type="submit" id="btnEnviarWhatsapp">{{ icono('whatsapp', 18) }} Enviar mensaje</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="telefono" aria-label="Vista del celular">
+    <div class="telefono__barra">{{ icono('whatsapp', 18) }} Mesa de Ayuda TI</div>
+    <div class="telefono__chat" id="chatWhatsapp">
+      {% if respuesta %}
+        <div class="burbuja burbuja--usuario" id="burbujaUsuario">{{ enviado.get('mensaje') }}</div>
+        <div class="burbuja burbuja--bot" id="respuestaBot">{{ respuesta.texto }}</div>
+      {% else %}
+        <div class="burbuja burbuja--bot">Hola, escribe tu falla y te damos un folio.</div>
+      {% endif %}
+    </div>
+    {% if respuesta and respuesta.id_ticket %}
+      <a class="btn btn--primario btn--bloque" id="linkTicketCreado" href="{{ url_for('ti.asignar', id_ticket=respuesta.id_ticket) }}">Ver #{{ folio(respuesta.id_ticket) }} en la consola</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

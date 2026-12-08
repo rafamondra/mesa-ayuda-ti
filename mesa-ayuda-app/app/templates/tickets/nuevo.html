@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono, icono_categoria with context %}
+{% block titulo %}Reportar falla · Mesa de Ayuda TI{% endblock %}
+{% macro error(campo) -%}
+  {% if errores.get(campo) %}<p class="campo__error" id="error-{{ campo }}">{{ errores[campo] }}</p>{% endif %}
+{%- endmacro %}
+{% block contenido %}
+<section class="card formulario-ticket">
+  <h1>Nuevo reporte de falla técnica</h1>
+  <p class="texto-secundario">Completa estos campos sencillos. Si tienes duda, adjunta una foto de la pantalla o del equipo.</p>
+
+  <form method="post" enctype="multipart/form-data" id="formTicket" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    {% if companeros %}
+    <fieldset class="terceros">
+      <label class="interruptor">
+        <input type="checkbox" name="por_terceros" value="1" id="chkTerceros"
+               {% if datos.get('por_terceros') %}checked{% endif %}>
+        <span><strong>Reporte por terceros (jefe de área)</strong><br>
+          <small class="texto-secundario">Para un colaborador que se quedó sin red o sin equipo funcional.</small></span>
+      </label>
+      <div class="campo terceros__persona">
+        <label for="selAfectado">¿A nombre de quién?</label>
+        <select name="id_afectado" id="selAfectado">
+          <option value="">Elige a la persona afectada</option>
+          {% for c in companeros %}
+            <option value="{{ c.id_usuario }}" {% if datos.get('id_afectado')|string == c.id_usuario|string %}selected{% endif %}>{{ c.nombre_completo }}</option>
+          {% endfor %}
+        </select>
+        {{ error('id_afectado') }}
+      </div>
+      {{ error('por_terceros') }}
+    </fieldset>
+    {% endif %}
+
+    <div class="datos-solicitante">
+      <div><span class="texto-secundario">Reporta</span><strong>{{ usuario.nombre_completo }}</strong></div>
+      <div><span class="texto-secundario">Área</span><strong>{{ usuario.nombre_area }}</strong></div>
+      <div><span class="texto-secundario">Ubicación</span><strong>{{ usuario.edificio }}</strong></div>
+    </div>
+
+    <div class="campo">
+      <label for="txtTitulo">Título corto *</label>
+      <input type="text" name="titulo" id="txtTitulo" maxlength="150"
+             value="{{ datos.get('titulo', '') }}" placeholder="Ej. La impresora no imprime">
+      {{ error('titulo') }}
+    </div>
+
+    <fieldset class="campo">
+      <legend>Tipo de falla *</legend>
+      <div class="opciones opciones--4">
+        {% for c in categorias %}
+        <label class="opcion">
+          <input type="radio" name="id_categoria" value="{{ c.id_categoria }}" id="cat{{ c.id_categoria }}"
+                 {% if datos.get('id_categoria')|string == c.id_categoria|string %}checked{% endif %}>
+          <span class="opcion__caja">{{ icono_categoria(c.nombre_categoria, 26) }}<span>{{ c.nombre_categoria }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+      {{ error('id_categoria') }}
+    </fieldset>
+
+    <fieldset class="campo">
+      <legend>Nivel de urgencia *</legend>
+      <div class="opciones opciones--4">
+        {% for p in prioridades %}
+        <label class="opcion opcion--{{ p }}">
+          <input type="radio" name="prioridad" value="{{ p }}" id="prio-{{ p }}"
+                 {% if datos.get('prioridad') == p %}checked{% endif %}>
+          <span class="opcion__caja"><strong>{{ ETIQUETA_PRIORIDAD[p] }}</strong><small>{{ ayuda_prioridad[p] }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+      {{ error('prioridad') }}
+    </fieldset>
+
+    <div class="campo">
+      <label for="txtDescripcion">Explica brevemente qué ocurre *</label>
+      <textarea name="descripcion" id="txtDescripcion" rows="4"
+                placeholder="Ej. La impresora del Aula 104 marca atasco aunque no tiene papel atorado.">{{ datos.get('descripcion', '') }}</textarea>
+      {{ error('descripcion') }}
+    </div>
+
+    {% if equipos %}
+    <div class="campo">
+      <label for="selEquipo">Equipo con falla (opcional)</label>
+      <select name="id_equipo" id="selEquipo">
+        <option value="">No sé / no aplica</option>
+        {% for e in equipos %}
+          <option value="{{ e.id_equipo }}" {% if datos.get('id_equipo')|string == e.id_equipo|string %}selected{% endif %}>{{ e.numero_inventario }} · {{ e.tipo_equipo }} {{ e.marca_modelo or '' }}</option>
+        {% endfor %}
+      </select>
+      {{ error('id_equipo') }}
+    </div>
+    {% endif %}
+
+    <div class="campo">
+      <label for="filFoto" class="subir-foto">
+        {{ icono('camara') }}
+        <span><strong>Adjuntar foto o captura (opcional)</strong><br>
+        <small class="texto-secundario">Ayuda al técnico a llevar las refacciones correctas desde la primera visita. Máximo 5 MB.</small></span>
+      </label>
+      <input type="file" name="foto" id="filFoto" accept="image/*" capture="environment">
+      {{ error('foto') }}
+    </div>
+
+    <div class="acciones">
+      <a class="btn btn--secundario" href="{{ url_for('principal.index') }}">Cancelar</a>
+      <button class="btn btn--primario" type="submit" id="btnEnviarTicket">Enviar reporte</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

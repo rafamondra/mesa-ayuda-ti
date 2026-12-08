@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_componentes.html" import icono, tarjeta_ticket with context %}
+{% block titulo %}Portal del solicitante · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<h1 id="tituloPanel">Hola, {{ session.nombre.split()[0] }}</h1>
+<section class="aviso-whatsapp">
+  <div class="aviso-whatsapp__cuerpo">
+    <span class="aviso-whatsapp__icono">{{ icono('whatsapp', 24) }}</span>
+    <div>
+      <strong>¿Tu PC se quedó sin internet o no enciende?</strong>
+      <p>Reporta desde tu celular entrando a esta misma página, o pide a tu jefe de área que levante el reporte por ti.</p>
+    </div>
+  </div>
+</section>
+
+<section class="accesos" id="panel-solicitante">
+  <a class="acceso acceso--principal" href="{{ url_for('tickets.nuevo') }}" id="accesoReportar">
+    <span class="acceso__icono">{{ icono('ticket') }}</span>
+    <strong>1. Reportar una falla</strong>
+    <span>Levanta un ticket sencillo en menos de 1 minuto</span>
+  </a>
+  <a class="acceso" href="{{ url_for('tickets.mis_tickets') }}" id="accesoMisTickets">
+    <span class="acceso__icono">{{ icono('check') }}</span>
+    <strong>2. Mis tickets en vivo (<span id="totalActivos">{{ activos|length }}</span>)</strong>
+    <span>Revisa en qué paso va tu reparación sin llamar</span>
+  </a>
+  <a class="acceso" href="{{ url_for('autoayuda.autoayuda') }}" id="accesoAutoayuda">
+    <span class="acceso__icono">{{ icono('ayuda') }}</span>
+    <strong>3. Centro de Autoayuda</strong>
+    <span>Soluciones guiadas paso a paso para resolver incidencias comunes</span>
+  </a>
+</section>
+
+<section class="card">
+  <h2>Mis tickets activos</h2>
+  {% if activos %}
+    <div class="lista-tickets">
+      {% for t in activos %}{{ tarjeta_ticket(t) }}{% endfor %}
+    </div>
+  {% else %}
+    <p class="texto-secundario" id="sinTickets">No tienes reportes abiertos. Si algo falla, usa «Reportar una falla».</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Técnicos · Mesa de Ayuda TI{% endblock %}
+{% block contenido %}
+<div class="consola">
+  {% set activo = 'tecnicos' %}{% include "ti/_lateral.html" %}
+  <section class="card consola__principal">
+    <h1>Técnicos y servicio social</h1>
+    <p class="texto-secundario">La disponibilidad y la carga se usan para sugerir a quién asignar cada ticket.</p>
+    <div class="tabla-contenedor">
+    <table class="tabla" id="tablaTecnicos">
+      <thead><tr><th>Nombre</th><th>Especialidad</th><th>Nivel</th><th>Tipo</th><th>Carga</th><th>Disponible</th><th></th></tr></thead>
+      <tbody>
+        {% for t in tecnicos %}
+        <tr data-id="{{ t.id_usuario }}">
+          <td><strong>{{ t.nombre_completo }}</strong>{% if not t.activo %} <span class="badge badge--prioridad-baja">Inactivo</span>{% endif %}</td>
+          <td>{{ t.especialidad }}</td>
+          <td>{{ t.nivel_tecnico }}</td>
+          <td>{{ 'Servicio social' if t.es_servicio_social else 'Personal TI' }}</td>
+          <td><span class="carga"><span class="carga__barra" style="width: {{ [t.carga, carga_maxima]|min * 100 // carga_maxima }}%"></span></span> {{ t.carga }}/{{ carga_maxima }}</td>
+          <td><span class="badge {{ 'badge--resuelto' if t.disponible else 'badge--prioridad-baja' }}" id="disp{{ t.id_usuario }}">{{ 'Disponible' if t.disponible else 'No disponible' }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('ti.cambiar_disponibilidad', id_usuario=t.id_usuario) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn--secundario btn--chico" id="btnDisp{{ t.id_usuario }}">{{ 'Marcar no disponible' if t.disponible else 'Marcar disponible' }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
